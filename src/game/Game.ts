@@ -31,7 +31,7 @@ const MOVE = 1.5
 const CHARGE = 0.9
 /** Seconds before the buttons fade while you fly. */
 const QUIET = 2.5
-const SHEET: Pose = { x: START.x, y: MAT, z: START.z, heading: START.heading, pitch: 0, bank: 0 }
+const SHEET: Pose = { x: START.x, y: MAT + 0.0008, z: START.z, heading: START.heading, pitch: 0, bank: 0 }
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const mix = (a: Pose, b: Pose, t: number): Pose => ({
   x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t), heading: a.heading + wrap(b.heading - a.heading) * t, pitch: lerp(a.pitch, b.pitch, t), bank: lerp(a.bank, b.bank, t),
@@ -141,6 +141,7 @@ export class Game {
     const sizer = new ResizeObserver(() => { this.resize(); if (this.state === 'paused') this.draw(0) })
     sizer.observe(canvas); signal.addEventListener('abort', () => sizer.disconnect())
     this.resize()
+    this.hint()
     if (options.at) this.jump(options.at)
     this.last = performance.now()
     this.renderer.setAnimationLoop(now => this.frame(now))
@@ -331,7 +332,7 @@ export class Game {
     if (this.state === 'folding') {
       text = this.watching ? '' : this.kind === 'turn' ? 'Turn it over' : this.stage === 0 ? 'Swipe along the crease' : { flap: '', half: 'Fold it in half', wings: 'Now the wings', tips: 'Turn up the tips' }[this.kind]
     } else if (this.state === 'playing') {
-      if (phase === 'ready' && this.thrown < 3) text = coarse ? 'Drag back and let go' : 'Drag back and let go, or hold Space'
+      if (phase === 'ready' && this.rise >= 1 && this.thrown < 3) text = coarse ? 'Drag back and let go' : 'Drag back and let go, or hold Space'
       else if (phase === 'flying' && !(this.flown.hold && this.flown.steer) && this.thrown < 4) text = !this.flown.hold ? 'Hold to lift the nose' : this.input?.tilting ? 'Tilt to steer' : coarse ? 'Steer with the arrows' : 'Steer with the mouse or ← →'
       else if (phase === 'snagged' && this.play.since > 0.8) text = coarse ? 'Tap to shake it loose' : 'Click to shake it loose'
     }
@@ -345,7 +346,8 @@ export class Game {
     const box = this.renderer.domElement.getBoundingClientRect(), panel = this.root.querySelector('.make .panel')!.getBoundingClientRect(), title = this.root.querySelector('.make header')!.getBoundingClientRect()
     const short = this.height < 520
     if (this.state !== 'making') this.free = { x: 0, y: short ? 8 : 64, wide: this.width, high: this.height - (short ? 74 : 190) }
-    else if (this.width > this.height) this.free = { x: 0, y: 0, wide: panel.left - box.left, high: this.height }
+    // On a short screen the title is beside the sheet instead of above the panel.
+    else if (this.width > this.height) { const x = short ? title.right - box.left : 0; this.free = { x, y: 0, wide: panel.left - box.left - x, high: this.height } }
     else this.free = { x: 0, y: title.bottom - box.top, wide: this.width, high: panel.top - title.bottom }
   }
   private resize() {
@@ -439,7 +441,7 @@ export class Game {
       const pictures = portraits(this.renderer, this.paper), images = this.root.querySelectorAll<HTMLImageElement>('.designs img')
       DESIGN_IDS.forEach((id, i) => { images[i]!.src = pictures[id] })
     }
-    let pose = SHEET
+    let pose = SHEET, aim = SHEET
     if (this.state === 'playing' || this.state === 'paused') {
       pose = play.between(this.accumulator / STEP)
       if (play.phase === 'ready' && this.pull) {
@@ -448,7 +450,11 @@ export class Game {
         pose.x -= Math.cos(pose.heading) * this.pull * 0.26; pose.z -= Math.sin(pose.heading) * this.pull * 0.26
         pose.y += this.pull * 0.035 + Math.sin(this.clock * 71) * shake; pose.pitch += this.pull * 0.13; pose.bank += Math.sin(this.clock * 83) * shake * 4
       }
-      if (this.rise < 1) pose = mix({ ...SHEET, y: 0.03 }, pose, smooth(0, 1, this.rise))
+      // While you pick it up, the camera goes straight to where the plane will be.
+      aim = pose
+      // It lies on its keel.
+      pose.y = Math.max(pose.y, plane.keel)
+      if (this.rise < 1) pose = mix({ ...SHEET, y: 0.03 }, pose, smooth(0.05, 0.85, this.rise))
       const f = play.phase === 'flying' ? play.flight! : undefined
       this.bend.flex += ((f ? clamp((f.lift - 0.5) * 0.75 + Math.abs(f.bank) * 0.25, -0.3, 1.2) : 0.05) - this.bend.flex) * ease(9, dt)
       this.bend.flutter += ((f?.stalled ? 1 : play.phase === 'falling' || play.phase === 'dropping' ? 0.5 : f ? smooth(8, 13, f.speed) * 0.3 : 0) - this.bend.flutter) * ease(10, dt)
@@ -460,11 +466,15 @@ export class Game {
     this.hall.nets.forEach((net, i) => net.sway(i === play.hoop ? play.swing : 0, i === play.hoop && play.phase === 'snagged' ? smooth(0, 0.3, play.since) : 0))
 
     // The camera.
-    const target = this.state === 'making' || this.state === 'folding' ? this.above() : this.behind(pose, dt)
+    const target = this.state === 'making' || this.state === 'folding' ? this.above() : this.behind(aim, dt)
     this.moving = Math.min(1, this.moving + dt / MOVE)
     if (this.from && this.moving < 1) {
       const t = smooth(0, 1, this.moving), { from } = this
-      target.eye.lerpVectors(from.eye, target.eye, t); target.at.lerpVectors(from.at, target.at, t)
+      const up = lerp(from.eye.y, target.eye.y, smooth(0, 0.7, this.moving))
+      target.eye.lerpVectors(from.eye, target.eye, t).y = up
+      // Keep the plane in sight while you pick it up.
+      if (this.rise < 1) from.at.lerp(plane.root.position, ease(8, dt))
+      target.at.lerpVectors(from.at, target.at, this.rise < 1 ? smooth(0.55, 1, this.moving) : t)
       for (const k of ['fov', 'roll', 'dx', 'dy'] as const) target[k] = lerp(from[k], target[k], t)
     } else if (this.shot && (this.state === 'making' || this.state === 'folding')) {
       // Drift between one fold and the next.
@@ -510,9 +520,9 @@ export class Game {
     view.yaw += wrap(pose.heading - view.yaw) * (first ? 1 : ease(low ? 0.6 : phase === 'lifting' ? 6 : 2.7, dt))
     view.wide += (rush - view.wide) * ease(2.5, dt)
     view.roll += ((calm || phase !== 'flying' ? 0 : pose.bank * 0.2) - view.roll) * ease(3, dt)
-    const back = 0.82 + narrow * 0.2 + (calm ? 0 : view.wide * 0.16) + low * 0.25, dx = Math.cos(view.yaw), dz = Math.sin(view.yaw)
-    const height = pose.y + 0.2 + narrow * 0.05 + low * 0.35 - (phase === 'flying' ? Math.sin(f!.climb) * 0.34 : 0)
-    view.y += (height - view.y) * (first ? 1 : ease(phase === 'flying' ? 7 : 4, dt))
+    const back = 0.6 + narrow * 0.2 + (calm ? 0 : view.wide * 0.16) + low * 0.12, dx = Math.cos(view.yaw), dz = Math.sin(view.yaw)
+    const height = pose.y + 0.16 + narrow * 0.05 + low * 0.22 - (phase === 'flying' ? Math.sin(f!.climb) * 0.34 : 0)
+    view.y += (height - view.y) * (first ? 1 : ease(phase === 'flying' ? 7 : phase === 'lifting' ? 18 : 4, dt))
     const eye = this.inside(new Vector3(pose.x - dx * back, Math.max(view.y, 0.16), pose.z - dz * back))
     const ahead = low ? 0.1 : 1.7, at = new Vector3(pose.x + dx * ahead, pose.y + (low ? 0 : 0.06 + (phase === 'flying' ? Math.sin(f!.climb) * 0.7 : 0)), pose.z + dz * ahead)
     return { eye, at, fov: 52 + narrow * 14 + (calm ? 0 : view.wide * 9), roll: view.roll, dx: 0, dy: 0 }
@@ -522,12 +532,12 @@ export class Game {
     const last = this.shot ?? this.behind({ ...pose }, 0), eye = last.eye.clone(), at = v.set(pose.x, pose.y, pose.z).clone()
     if (this.play.phase !== 'falling') {
       const hoop = HOOPS[this.play.hoop]!
-      eye.lerp(w.set(hoop.x + hoop.face * 1.25, 2.62, hoop.z + 0.75), ease(2.4, dt))
-      at.lerp(w.set(hoop.x, hoop.y - 0.16, hoop.z), this.play.phase === 'snagged' ? 0.8 : 0)
+      eye.lerp(w.set(hoop.x + hoop.face * 0.95, hoop.y + 0.34, hoop.z + 0.62), ease(2.4, dt))
+      at.lerp(w.set(hoop.x, hoop.y - 0.06, hoop.z), this.play.phase === 'snagged' ? 0.8 : 0)
     } else {
       // Keep far enough away to see it.
       const away = w.copy(eye).sub(at), near = away.length()
-      if (near < 1.15) eye.addScaledVector(away.normalize(), (1.15 - near) * ease(5, dt))
+      eye.addScaledVector(away.normalize(), (0.8 - near) * ease(near < 0.8 ? 5 : 1.8, dt))
     }
     return { eye: this.inside(eye), at: last.at.clone().lerp(at, ease(6, dt)), fov: lerp(last.fov, 54, ease(3, dt)), roll: last.roll * (1 - ease(3, dt)), dx: 0, dy: 0 }
   }

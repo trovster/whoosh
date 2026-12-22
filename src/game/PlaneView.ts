@@ -104,6 +104,8 @@ export class PlaneView {
       p.forEach((v, i) => { line.setXYZ(m++, ...v); line.setXYZ(m++, ...p[(i + 1) % p.length]!) })
     })
     position.needsUpdate = line.needsUpdate = true
+    // A fresh sheet has no creases yet.
+    this.lines.visible = stage > 0 || t > 0
   }
   /** Where a point in the fold is, in this plane's own space. */
   local([x, y, z]: Vec): Vec { return [x / 1000 + this.body.position.x, y / 1000 + this.body.position.y, z / 1000 + this.body.position.z] }
@@ -113,7 +115,7 @@ export class PlaneView {
     const { triangles, sheet, lines } = this.folding.finished()
     this.build(sheet.length, sheet, lines.length)
     this.rest = { triangles, lines }; this.stage = -1
-    this.receive(false)
+    this.receive(false); this.lines.visible = true
     this.body.position.set(0, -this.depth * 0.0006, this.folding.length * 0.00048)
     this.bend({ flex: 0, flutter: 0, crumple: 0, time: 0 })
   }
@@ -146,6 +148,8 @@ export class PlaneView {
     const { reach } = this.folding, z = -this.folding.length * 0.08
     return [-1, 1].map(s => this.local([s * reach * 0.97, this.depth, z]))
   }
+  /** How far its lowest edge is below its middle. */
+  get keel() { return this.depth * 0.0006 + 0.001 }
   dispose() {
     this.root.removeFromParent()
     this.geometry.dispose(); this.edges.dispose(); this.lines.material.dispose()

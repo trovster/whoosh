@@ -160,7 +160,7 @@ export class Play {
   private snagged(_: boolean, __: number, dt: number) {
     const h = HOOPS[this.hoop]!, p = this.pose, k = ease(11, dt)
     // Hanging by the nose, with the tail sticking out.
-    p.x += (h.x + this.swing * 0.35 - p.x) * k; p.y += (h.y - 0.2 - p.y) * k; p.z += (h.z + this.swing * 0.2 - p.z) * k
+    p.x += (h.x + this.swing * 0.35 - p.x) * k; p.y += (h.y - 0.03 - p.y) * k; p.z += (h.z + this.swing * 0.2 - p.z) * k
     p.pitch += (-1.05 + this.swing * 0.6 - p.pitch) * k; p.bank += (0.35 + this.swing * 1.4 - p.bank) * k
     if (Math.abs(this.swinging) + Math.abs(this.swing) * 7.7 < 0.5) this.swinging += (this.swinging < 0 ? -1 : 1) * 0.9 * dt
   }

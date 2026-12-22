@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Vector3 } from 'three'
+import { smooth } from '../sim/Noise.ts'
 
 const LONG = 44
-const WIDE = 0.0045
+const WIDE = 0.0032
 const along = new Vector3(), side = new Vector3(), here = new Vector3()
 
 /** A thin white streak behind a wing tip. */
@@ -27,7 +28,7 @@ export class Trail {
       const p = points[Math.min(i, points.length - 1)]!, q = points[Math.min(i + 1, points.length - 1)]!, o = points[Math.max(0, Math.min(i, points.length - 1) - 1)]!, fade = 1 - i / (LONG - 1)
       along.copy(o.at).sub(q.at); side.copy(eye).sub(p.at).cross(along).normalize().multiplyScalar(WIDE * (0.35 + fade * 0.65))
       position.setXYZ(i * 2, ...here.copy(p.at).add(side).toArray()); position.setXYZ(i * 2 + 1, ...here.copy(p.at).sub(side).toArray())
-      const a = i < points.length ? p.strength * fade * fade * 0.7 : 0
+      const a = i < points.length ? p.strength * fade * fade * 0.7 * smooth(0.15, 0.75, eye.distanceTo(p.at)) : 0
       colour.setW(i * 2, a); colour.setW(i * 2 + 1, a)
     }
     position.needsUpdate = colour.needsUpdate = true

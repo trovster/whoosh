@@ -37,7 +37,8 @@ class Shapes {
     box.applyMatrix4(new Matrix4().lookAt(b, a, Math.abs(along.y) > length * 0.99 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).setPosition(a.add(b).multiplyScalar(0.5)))
     return this.add(box, colour)
   }
-  add(geometry: BufferGeometry, colour: string) {
+  add(shape: BufferGeometry, colour: string) {
+    const geometry = shape.index ? shape.toNonIndexed() : shape
     const position = geometry.attributes.position!
     this.colour.set(colour)
     for (let i = 0; i < position.count; i++) { this.at.push(position.getX(i), position.getY(i), position.getZ(i)); this.paint.push(this.colour.r, this.colour.g, this.colour.b) }
@@ -250,7 +251,9 @@ export class HallView {
 
   constructor(coarse: boolean) {
     const solid = structure().mesh(low()), things = props().mesh(low()), sport = balls().mesh(low({ flatShading: true })), boards = floor().mesh(low())
-    const lines = court().mesh(low({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))
+    // Painted on after the boards, one colour over the other.
+    const lines = court().mesh(low({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }))
+    lines.renderOrder = 1
     for (const m of [solid, things, sport]) m.castShadow = m.receiveShadow = true
     boards.receiveShadow = lines.receiveShadow = true
     this.root.add(solid, things, sport, boards, lines, mat(), ...this.nets.map(n => n.root), this.beams(), new HemisphereLight('#eef9f4', '#d8a878', 2.05))
@@ -268,7 +271,7 @@ export class HallView {
     const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!
     canvas.width = canvas.height = 64
     const fade = pen.createRadialGradient(32, 32, 2, 32, 32, 32)
-    fade.addColorStop(0, 'rgb(60 38 20 / 1)'); fade.addColorStop(0.5, 'rgb(60 38 20 / 0.45)'); fade.addColorStop(1, 'rgb(60 38 20 / 0)')
+    fade.addColorStop(0, 'rgb(44 34 34 / 1)'); fade.addColorStop(0.5, 'rgb(44 34 34 / 0.45)'); fade.addColorStop(1, 'rgb(44 34 34 / 0)')
     pen.fillStyle = fade; pen.fillRect(0, 0, 64, 64)
     this.shadow = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))
     this.root.add(this.shadow)
@@ -293,7 +296,7 @@ export class HallView {
     sun.target.position.copy(at); sun.position.copy(at).addScaledVector(sun.userData.away as Vector3, 30)
     camera.left = -size; camera.right = size; camera.top = on ? size : 11; camera.bottom = on ? -size : -11
     camera.updateProjectionMatrix()
-    sun.shadow.bias = on ? -0.00004 : -0.0006
+    sun.shadow.bias = on ? -0.0001 : -0.0006
     sun.shadow.normalBias = on ? 0 : 0.03
     sun.shadow.radius = on ? 3 : 1.6
   }
