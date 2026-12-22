@@ -16,8 +16,7 @@
   color: var(--cream);
   background: var(--mat);
 }
-/* Scroll, but never zoom on a double tap. On everything, because iOS ignores a parent's touch-action inside anything that scrolls. */
-* { box-sizing: border-box; touch-action: pan-x pan-y; }
+* { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; height: 100dvh; margin: 0; overflow: hidden; }
 body { overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #app { position: fixed; inset: 0; overflow: hidden; }
