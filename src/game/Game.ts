@@ -69,6 +69,10 @@ export class Game {
   private grip?: { x: number; y: number }
   private charging = false
   private pull = 0
+  /** How far back the plane looks, which follows the pull smoothly. */
+  private drawn = 0
+  /** The press that threw the plane is still down, so it doesn't lift the nose. */
+  private spent = false
   private thrown = 0
   private flown = { hold: false, steer: false }
 
@@ -82,7 +86,7 @@ export class Game {
   private free = { x: 0, y: 0, wide: 1, high: 1 }
 
   private pictured?: PaperId
-  private drawn = false
+  private shown = false
   private accumulator = 0
   private last = 0
   private clock = 0
@@ -120,7 +124,7 @@ export class Game {
     on('mute', () => this.mute()); on('photo', () => this.photo())
     on('tilt', () => { if (this.input.tilting) this.input.tiltOff(); else void this.input.tiltOn() })
     this.input = new Input(canvas, byId('left'), byId('right'), {
-      press: at => this.press(at), move: at => this.move(at), release: () => this.release(), cancel: () => { this.finger = this.grip = undefined; this.charging = false },
+      press: at => this.press(at), move: at => this.move(at), release: () => this.release(), cancel: () => { this.finger = this.grip = undefined; this.charging = this.spent = false; this.pull = 0 },
       pause: () => this.pause(), mute: () => this.mute(), photo: () => { if (this.state === 'playing' || this.state === 'paused') this.photo() },
       again: () => { if (this.state === 'playing' || this.state === 'paused') this.make() },
       tilt: up => { byId('tilt').setAttribute('aria-pressed', String(up)); root.classList.toggle('needs-steer', this.coarse && !up); this.hint() },
@@ -250,16 +254,20 @@ export class Game {
   private move(at: { x: number; y: number }) {
     if (this.state === 'folding' && this.finger) this.swipe(at)
     // The length of the drag is all that counts, not its direction.
-    if (this.grip) this.pull = clamp((Math.hypot(at.x - this.grip.x, at.y - this.grip.y) - 12) / clamp(Math.min(this.width, this.height) * 0.38, 110, 230), 0, 1)
+    if (this.grip && this.pull < 1) this.pull = clamp((Math.hypot(at.x - this.grip.x, at.y - this.grip.y) - 12) / clamp(Math.min(this.width, this.height) * 0.38, 110, 230), 0, 1)
   }
   private release() {
-    this.finger = undefined
+    this.finger = undefined; this.spent = false
     const ready = this.state === 'playing' && this.play.phase === 'ready' && (this.grip || this.charging), pull = this.pull
-    this.grip = undefined; this.charging = false
-    if (!ready || pull < 0.06) return
+    this.grip = undefined; this.charging = false; this.pull = 0
+    if (ready && pull >= 0.06) this.launch(pull)
+  }
+  private launch(power: number) {
+    this.grip = undefined; this.charging = false; this.pull = 0
+    this.spent = this.input.hold
     this.input.level()
-    this.play.throw(pull)
-    this.thrown++; this.pull = 0
+    this.play.throw(power)
+    this.thrown++
     this.trails.forEach(t => t.clear())
     this.hint()
   }
@@ -332,7 +340,7 @@ export class Game {
     if (this.state === 'folding') {
       text = this.watching ? '' : this.kind === 'turn' ? 'Turn it over' : this.stage === 0 ? 'Swipe along the crease' : { flap: '', half: 'Fold it in half', wings: 'Now the wings', tips: 'Turn up the tips' }[this.kind]
     } else if (this.state === 'playing') {
-      if (phase === 'ready' && this.rise >= 1 && this.thrown < 3) text = coarse ? 'Drag back and let go' : 'Drag back and let go, or hold Space'
+      if (phase === 'ready' && this.rise >= 1 && this.drawn < 0.1 && this.thrown < 3) text = coarse ? 'Drag back and let go' : 'Drag back and let go, or hold Space'
       else if (phase === 'flying' && !(this.flown.hold && this.flown.steer) && this.thrown < 4) text = !this.flown.hold ? 'Hold to lift the nose' : this.input?.tilting ? 'Tilt to steer' : coarse ? 'Steer with the arrows' : 'Steer with the mouse or ← →'
       else if (phase === 'snagged' && this.play.since > 0.8) text = coarse ? 'Tap to shake it loose' : 'Click to shake it loose'
     }
@@ -391,12 +399,16 @@ export class Game {
     const { play, input } = this
     this.rise = Math.min(1, this.rise + dt / MOVE)
     if (this.charging) this.pull = Math.min(1, this.pull + dt / CHARGE)
+    this.drawn += (this.pull - this.drawn) * ease(play.phase === 'ready' ? 18 : 30, dt)
+    // All the way back, and it goes.
+    if (this.pull >= 1 && this.drawn > 0.96) this.launch(1)
+    const hold = input.hold && !this.spent
     this.accumulator += dt
     while (this.accumulator >= STEP) {
       this.accumulator -= STEP
-      play.step(input.hold, input.steer)
+      play.step(hold, input.steer)
       if (play.phase !== 'flying') continue
-      if (input.hold && play.since > 0.3) this.flown.hold = true
+      if (hold && play.since > 0.3) this.flown.hold = true
       if (Math.abs(input.steer) > 0.3) this.flown.steer = true
       const f = play.flight!, strength = smooth(2.5, 8, f.speed) * (f.stalled ? 0.3 : 1)
       this.set(play.pose)
@@ -415,8 +427,8 @@ export class Game {
     this.root.classList.toggle('quiet', flying && this.quiet > QUIET)
     this.hint()
     const power = byId('power')
-    power.classList.toggle('on', this.pull > 0.02)
-    ;(power.firstElementChild as HTMLElement).style.transform = `scaleX(${this.pull.toFixed(3)})`
+    power.classList.toggle('on', play.phase === 'ready' && this.drawn > 0.02)
+    ;(power.firstElementChild as HTMLElement).style.transform = `scaleX(${this.drawn.toFixed(3)})`
   }
   /** Back at the start without travelling there. */
   private cut() {
@@ -444,14 +456,12 @@ export class Game {
     let pose = SHEET, aim = SHEET
     if (this.state === 'playing' || this.state === 'paused') {
       pose = play.between(this.accumulator / STEP)
-      if (play.phase === 'ready' && this.pull) {
-        // Drawn back towards you, and trembling at full power.
-        const shake = this.calm.matches ? 0 : smooth(0.75, 1, this.pull) * 0.0035
-        pose.x -= Math.cos(pose.heading) * this.pull * 0.26; pose.z -= Math.sin(pose.heading) * this.pull * 0.26
-        pose.y += this.pull * 0.035 + Math.sin(this.clock * 71) * shake; pose.pitch += this.pull * 0.13; pose.bank += Math.sin(this.clock * 83) * shake * 4
+      // The camera goes by where the plane will be, both while you pick it up and while you draw it back.
+      aim = { ...pose }
+      if (play.phase === 'ready' || play.phase === 'flying') {
+        pose.x -= Math.cos(pose.heading) * this.drawn * 0.14; pose.z -= Math.sin(pose.heading) * this.drawn * 0.14
+        pose.y += this.drawn * 0.03; pose.pitch += this.drawn * 0.13
       }
-      // While you pick it up, the camera goes straight to where the plane will be.
-      aim = pose
       // It lies on its keel.
       pose.y = Math.max(pose.y, plane.keel)
       if (this.rise < 1) pose = mix({ ...SHEET, y: 0.03 }, pose, smooth(0.05, 0.85, this.rise))
@@ -493,7 +503,7 @@ export class Game {
     this.trails.forEach(t => t.draw(camera.position))
     this.line()
     this.renderer.render(this.scene, camera)
-    if (!this.drawn) { this.drawn = true; byId('splash').classList.add('gone') }
+    if (!this.shown) { this.shown = true; byId('splash').classList.add('gone') }
   }
 
   /** Over the paper, turning to the side once it stands up. */
