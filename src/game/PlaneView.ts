@@ -55,6 +55,9 @@ export class PlaneView {
   /** The finished plane at rest: its corners and its creases. */
   private rest?: { triangles: Vec[]; lines: Vec[] }
   private depth: number
+  /** How high the wing tips are, at rest and bent, in millimetres. */
+  private tip = 0
+  private lifted = 0
 
   constructor(design: DesignId, sheet: PaperId) {
     this.design = design
@@ -115,12 +118,14 @@ export class PlaneView {
     const { triangles, sheet, lines } = this.folding.finished()
     this.build(sheet.length, sheet, lines.length)
     this.rest = { triangles, lines }; this.stage = -1
+    this.tip = Math.min(...triangles.filter(([x]) => Math.abs(x) > this.folding.reach * 0.96).map(v => v[1]))
     this.receive(false); this.lines.visible = true
     this.body.position.set(0, -this.depth * 0.0006, this.folding.length * 0.00048)
     this.bend({ flex: 0, flutter: 0, crumple: 0, time: 0 })
   }
   bend({ flex, flutter, crumple, time }: Bend) {
     if (!this.rest) return
+    this.lifted = flex * 11
     const { length, reach } = this.folding, { depth } = this
     const move = (to: BufferAttribute, from: Vec[]) => {
       from.forEach(([x, y, z], i) => {
@@ -146,7 +151,7 @@ export class PlaneView {
   /** The two wing tips, in this plane's own space. */
   get tips(): Vec[] {
     const { reach } = this.folding, z = -this.folding.length * 0.08
-    return [-1, 1].map(s => this.local([s * reach * 0.97, this.depth, z]))
+    return [-1, 1].map(s => this.local([s * reach * 0.97, this.tip + this.lifted, z]))
   }
   /** How far its lowest edge is below its middle. */
   get keel() { return this.depth * 0.0006 + 0.001 }
