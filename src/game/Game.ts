@@ -203,8 +203,6 @@ export class Game {
   }
   /** Folds the plane, by hand or by itself. */
   private start(watching: boolean) {
-    // Ask now: iOS only allows it during a tap, and the throw is a drag.
-    if (this.coarse) void this.input.tiltOn()
     this.watching = watching
     this.go('folding')
     ;(document.activeElement as HTMLElement | null)?.blur()
