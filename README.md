@@ -1,8 +1,8 @@
-![Whoosh: Fold, Throw, Fly.](public/assets/img/og-image.jpg)
+![Whoosh: Fold, throw, fly.](public/assets/img/og-image.jpg)
 
 # Whoosh
 
-> **Fold, Throw, Fly.**
+> **Fold, throw, fly.**
 
 A relaxing paper-plane game, built with three.js. Choose your paper, fold a plane and throw it across a sunny sports hall. There's no score, no timer and nothing to unlock.
 
@@ -17,7 +17,8 @@ The plane glides on its own. Hold to lift the nose and let go to dip it: lift a 
 | Lift the nose | Hold anywhere | Hold the button | Hold Space, ↑ or W |
 | Steer | Tilt, or the arrow buttons | Move left or right | ← / → or A / D |
 | Shake it out of the net | Tap | Click | Space |
-| Pause / take a screenshot / new plane | Buttons, top right | Buttons, top right | P or Escape / C / N |
+| Pause / take a screenshot | Buttons, top right | Buttons, top right | P or Escape / C |
+| Make a new plane | In the pause menu | In the pause menu | N |
 | Mute | Button, top left | Button, top left | M |
 
 A longer drag is a harder throw, and its direction doesn't matter. Pull it all the way back and it goes by itself. Tilt turns itself on when you start folding on a phone or tablet, and however you're holding the device when you throw counts as level. It needs https, and iOS asks for permission first. Without it, or with its button switched off, there are arrow buttons instead.

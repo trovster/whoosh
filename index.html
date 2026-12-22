@@ -12,7 +12,7 @@
     <meta name="description" content="Choose your paper, fold a plane and throw it across a sunny sports hall. No score, no timer, just gliding." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Whoosh" />
-    <meta property="og:title" content="Whoosh — Fold, Throw, Fly" />
+    <meta property="og:title" content="Whoosh — Fold, throw, fly" />
     <meta property="og:description" content="Choose your paper, fold a plane and throw it across a sunny sports hall. No score, no timer." />
     <meta property="og:url" content="__SITE_URL__" />
     <meta property="og:image" content="__SITE_URL__assets/img/og-image.jpg" />
@@ -21,7 +21,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Whoosh. A folded paper plane gliding through sunbeams in a school sports hall." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Whoosh — Fold, Throw, Fly" />
+    <meta name="twitter:title" content="Whoosh — Fold, throw, fly" />
     <meta name="twitter:description" content="Choose your paper, fold a plane and throw it across a sunny sports hall. No score, no timer." />
     <meta name="twitter:image" content="__SITE_URL__assets/img/og-image.jpg" />
     <meta name="twitter:image:alt" content="Whoosh. A folded paper plane gliding through sunbeams in a school sports hall." />
@@ -61,12 +61,12 @@
     <link rel="apple-touch-startup-image" href="%BASE_URL%assets/startup/2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="%BASE_URL%assets/startup/2732x2048.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" />
     <link rel="manifest" href="%BASE_URL%site.webmanifest" />
-    <title>Whoosh — Fold, Throw, Fly</title>
+    <title>Whoosh — Fold, throw, fly</title>
     <style>
       html { background: #1f5f9f; }
-      #splash { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #1f5f9f; color: #fff8e8; font: 600 18px/1.4 Outfit, system-ui, sans-serif; text-align: center; transition: opacity 0.5s, visibility 0s 0.5s; }
-      #splash img { width: min(70vw, 420px, 120vh); height: auto; }
-      #splash p { position: absolute; inset: auto 24px 18%; margin: 0; }
+      #splash { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 20px; background: #1f5f9f; color: #fff8e8; font: 600 18px/1.4 Outfit, system-ui, sans-serif; text-align: center; transition: opacity 0.5s, visibility 0s 0.5s; }
+      #splash svg { width: min(70vw, 420px, 120vh); height: auto; }
+      #splash p { margin: 0; padding: 0 24px; }
       #splash.gone { opacity: 0; visibility: hidden; pointer-events: none; }
       .standalone #splash { position: absolute; bottom: auto; height: var(--app-h, 100%); }
     </style>
@@ -79,7 +79,7 @@
       <main class="make">
         <header>
           <h1><img src="%BASE_URL%assets/ui/logo.svg" alt="Whoosh" width="744" height="320" /></h1>
-          <p>Fold, Throw, Fly.</p>
+          <p>Fold, throw, fly.</p>
         </header>
         <form class="panel" id="choose">
           <fieldset class="papers"><legend>Paper</legend><div></div></fieldset>
@@ -104,12 +104,13 @@
 
       <section class="paused" aria-label="Paused">
         <div class="panel">
-          <h2>Held in mid-air</h2>
+          <h2>Held in mid-air.</h2>
           <dl>
-            <div><dt>Throw</dt><dd><span class="mouse">Drag back and let go, or hold <kbd>Space</kbd></span><span class="touch">Drag back and let go</span></dd></div>
+            <div><dt>Throw</dt><dd><span class="mouse">Drag back and let go,<br />or hold <kbd>Space</kbd></span><span class="touch">Drag back and let go</span></dd></div>
             <div><dt>Lift the nose</dt><dd><span class="mouse">Hold the button or <kbd>Space</kbd></span><span class="touch">Hold anywhere</span></dd></div>
             <div><dt>Steer</dt><dd><span class="mouse">Move the mouse, or <kbd>←</kbd> <kbd>→</kbd></span><span class="touch">Tilt, or use the arrows</span></dd></div>
-            <div class="mouse"><dt>Screenshot, mute</dt><dd><kbd>C</kbd> <kbd>M</kbd></dd></div>
+            <div class="mouse"><dt>Screenshot</dt><dd><kbd>C</kbd></dd></div>
+            <div class="mouse"><dt>Mute</dt><dd><kbd>M</kbd></dd></div>
           </dl>
           <button type="button" id="resume" class="main">Carry on</button>
           <button type="button" id="remake">Make a new plane</button>
@@ -126,13 +127,28 @@
       </nav>
       <nav class="buttons game" aria-label="Game">
         <button id="again" type="button" aria-label="Make a new plane"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L18 7v13.5H6zM14.5 3.5V7H18M12 10.5v6M9 13.5h6"/></svg></button>
-        <button id="photo" type="button" aria-label="Take a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v10.5H4z"/><circle cx="12" cy="13" r="3.2"/></svg></button>
         <button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+        <button id="photo" type="button" aria-label="Take a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v10.5H4z"/><circle cx="12" cy="13" r="3.2"/></svg></button>
       </nav>
       <div class="blink" aria-hidden="true"></div>
       <div class="flash" aria-hidden="true"></div>
     </div>
-    <div id="splash"><img src="%BASE_URL%assets/ui/logo.svg" alt="" width="744" height="320" /></div>
+    <div id="splash" role="progressbar" aria-label="Loading Whoosh">__SPLASH__</div>
+    <script>
+      // The dots behind the plane light up as the game loads.
+      {
+        const splash = document.getElementById('splash'), trail = splash.querySelector('.trail'), lit = trail.cloneNode(), dots = Math.floor(trail.getTotalLength() / 25) + 1
+        lit.setAttribute('opacity', 1); trail.after(lit)
+        window.loaded = part => {
+          const n = Math.round(part * dots)
+          lit.style.display = n ? '' : 'none'
+          if (n) lit.setAttribute('stroke-dasharray', '1 24 '.repeat(n - 1) + '1 999')
+          splash.setAttribute('aria-valuenow', Math.round(part * 100))
+        }
+        window.failed = text => { splash.setAttribute('role', 'alert'); splash.append(Object.assign(document.createElement('p'), { textContent: text })) }
+        loaded(0)
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

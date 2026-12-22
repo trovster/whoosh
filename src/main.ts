@@ -4,6 +4,14 @@ import type { Options } from './game/Game.ts'
 import { PAPER_IDS } from './game/Papers.ts'
 import { DESIGN_IDS } from './sim/Designs.ts'
 
+declare global {
+  interface Window {
+    /** Lights the dots on the loading screen, 0 to 1. Both are in index.html. */
+    loaded(part: number): void
+    failed(text: string): void
+  }
+}
+
 // iOS home-screen apps under the translucent status bar can lay out one status bar short of the screen, leaving a strip at the
 // bottom, and report it inconsistently. A full-screen app is the size of the screen, so when the window is full width, size the
 // game from the screen (--app-h) instead of the viewport.
@@ -31,7 +39,7 @@ try {
   if (import.meta.hot) import.meta.hot.dispose(() => game.dispose())
 } catch (error) {
   app.dataset.state = 'failed'
-  document.getElementById('splash')!.append(Object.assign(document.createElement('p'), { textContent: 'Whoosh needs WebGL. Turn on graphics acceleration and reload to fold a plane.' }))
+  window.failed('Whoosh needs WebGL. Turn on graphics acceleration and reload to fold a plane.')
   console.error(error)
 }
 

@@ -15,7 +15,7 @@ const offline = {
     const files = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html'), ...pub].sort()
     // Built files have hashed names. index.html and the public files don't, so hash their contents too.
     const hash = createHash('sha1').update(JSON.stringify(files))
-    for (const f of ['index.html', ...pub.map((f) => `public/${f}`)]) hash.update(readFileSync(f))
+    for (const f of ['index.html', 'brand/splash.svg', 'vite.config.ts', ...pub.map((f) => `public/${f}`)]) hash.update(readFileSync(f))
     this.emitFile({
       type: 'asset',
       fileName: 'sw.js',
@@ -37,6 +37,30 @@ self.addEventListener('fetch', (e) => {
   },
 }
 
+/** Fetches the script itself, counting the bytes as they arrive, for the dots on the loading screen. It runs from memory, so it's never fetched twice. */
+const loader = {
+  name: 'loader',
+  apply: 'build' as const,
+  transformIndexHtml: {
+    order: 'post' as const,
+    handler(html: string, { bundle = {} }: { bundle?: Record<string, { code?: string }> }) {
+      const tag = /\s*<script type="module" crossorigin src="([^"]+)"><\/script>/, file = tag.exec(html)?.[1], [script, ...more] = Object.values(bundle).filter((f) => f.code)
+      if (!file || !script?.code || more.length) throw new Error('The loader expects one script')
+      return html.replace(tag, '').replace('</body>', `  <script>
+      (async () => {
+        const answer = await fetch('${file}'), parts = []
+        if (!answer.ok) throw new Error(answer.statusText)
+        let got = 0
+        // The last tenth is for building the hall.
+        for (let reader = answer.body.getReader(), part; !(part = await reader.read()).done;) { parts.push(part.value); loaded((got += part.value.length) / ${Buffer.byteLength(script.code)} * 0.9) }
+        await import(URL.createObjectURL(new Blob(parts, { type: 'text/javascript' })))
+      })().catch(error => { console.error(error); failed("Whoosh didn't finish loading. Check your connection, then reload.") })
+    </script>
+  </body>`)
+    },
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_')
@@ -45,15 +69,13 @@ export default defineConfig(({ mode }) => {
     // Works at a domain root or a GitHub Pages repository subpath.
     base: './',
     server: { host: '0.0.0.0', allowedHosts: ['whoosh.test'] },
-    plugins: [offline, { name: 'site-metadata', transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', site) }],
+    plugins: [offline, loader, { name: 'site-metadata', transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', site).replace('__SPLASH__', readFileSync('brand/splash.svg', 'utf8').trim()) }],
     build: {
-      chunkSizeWarningLimit: 600, // three.js
+      chunkSizeWarningLimit: 700, // three.js
       rolldownOptions: {
         output: {
           entryFileNames: 'assets/ui/[name]-[hash].js',
-          chunkFileNames: 'assets/engine/[name]-[hash].js',
           assetFileNames: (asset) => `assets/${/\.css$/.test(asset.names[0] ?? '') ? 'css' : 'ui'}/[name]-[hash][extname]`,
-          codeSplitting: { groups: [{ name: 'three', test: /[\\/]three[\\/]/ }] },
         },
       },
     },

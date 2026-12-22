@@ -1,4 +1,4 @@
-// Remakes the icons, brand/logo.webp and the social card: npm run artwork. See docs/artwork.md.
+// Remakes the icons, brand/splash.webp and the social card: npm run artwork. See docs/artwork.md.
 // It starts its own dev server, and needs Playwright's headless Chromium, or Chrome (or set CHROME_BIN).
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -62,11 +62,11 @@ try {
     save(`public/assets/ui/${name}.png`, await shot())
   }
 
-  // 2. The logo as pixels, for the launch images: as wide as an iPhone needs it (420 px at 3x).
-  save('brand/logo.webp', (await run(`(async () => {
-    const image = new Image(); image.src = '${logo}'; await image.decode()
-    const canvas = Object.assign(document.createElement('canvas'), { width: 1260, height: 542 })
-    canvas.getContext('2d').drawImage(image, 0, 0, 1260, 542)
+  // 2. The loading screen's logo as pixels, for the launch images: as wide as an iPhone needs it (420 px at 3x).
+  save('brand/splash.webp', (await run(`(async () => {
+    const image = new Image(); image.src = '${dataUrl('image/svg+xml', read('brand/splash.svg'))}'; await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1260, height: 664 })
+    canvas.getContext('2d').drawImage(image, 0, 0, 1260, 664)
     return canvas.toDataURL('image/webp', 0.92)
   })()`)).split(',')[1])
 
@@ -91,7 +91,7 @@ try {
     game.draw(0)
     const image = new Image(); image.src = '${logo}'
     image.style.cssText = 'position:absolute;left:48px;top:128px;width:560px;filter:drop-shadow(0 3px 18px rgb(20 50 40 / 0.55))'
-    const line = Object.assign(document.createElement('p'), { textContent: 'Fold, Throw, Fly.' })
+    const line = Object.assign(document.createElement('p'), { textContent: 'Fold, throw, fly.' })
     line.style.cssText = 'position:absolute;left:48px;top:386px;width:560px;text-align:center;font-size:42px;font-weight:600;text-shadow:0 2px 16px rgb(20 50 40 / 0.7)'
     game.root.append(image, line)
     await image.decode()

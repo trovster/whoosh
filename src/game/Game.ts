@@ -503,7 +503,7 @@ export class Game {
     this.trails.forEach(t => t.draw(camera.position))
     this.line()
     this.renderer.render(this.scene, camera)
-    if (!this.shown) { this.shown = true; byId('splash').classList.add('gone') }
+    if (!this.shown) { this.shown = true; window.loaded(1); byId('splash').classList.add('gone') }
   }
 
   /** Over the paper, turning to the side once it stands up. */

@@ -115,7 +115,7 @@ label:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 2px
 .paused dl { display: grid; gap: 8px; margin: 8px 0 12px; font-size: 16px; line-height: 1.35; }
 .paused dl div:not(.mouse) { display: grid; grid-template-columns: 7.2em 1fr; gap: 12px; }
 @media (hover: hover) and (pointer: fine) { .paused dl div.mouse { display: grid; grid-template-columns: 7.2em 1fr; gap: 12px; } .touched .paused dl div.mouse { display: none; } }
-.paused dt { font-weight: 600; }
+.paused dt { font-weight: 600; white-space: nowrap; }
 kbd { display: inline-block; min-width: 1.7em; padding: 0 0.4em; border: 1px solid rgb(255 248 232 / 0.5); border-radius: 6px; font: inherit; font-size: 0.88em; text-align: center; }
 @media (max-height: 460px) { .paused .panel { padding: 14px 20px; gap: 8px; } .paused h2 { font-size: 20px; } .paused dl { margin: 0 0 4px; gap: 3px; font-size: 14px; } .paused .panel > button { min-height: 44px; } }
 
@@ -127,7 +127,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 0.4em; border: 1px sol
 .buttons svg, .steer svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .steer svg { width: 36px; height: 36px; }
 .quiet .buttons:not(:has(:focus-visible)) { opacity: 0.25; }
-[data-state='making'] :is(.game, #tilt), [data-state='folding'] :is(#power, #photo, #pause), [data-state='paused'] #pause, [data-state='failed'] :is(.make, .buttons, .foot) { display: none; }
+[data-state='making'] :is(.game, #tilt), [data-state='folding'] :is(#power, #photo, #pause), [data-state='playing'] #again, [data-state='paused'] :is(#again, #pause), [data-state='failed'] :is(.make, .buttons, .foot) { display: none; }
 #mute[aria-pressed='true'] .on, #mute[aria-pressed='false'] .off, #tilt[aria-pressed='true'] .off, #tilt[aria-pressed='false'] .on { display: none; }
 
 /* A quick blink covers the walk back to the start. */

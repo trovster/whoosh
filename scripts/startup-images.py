@@ -1,5 +1,5 @@
 """Regenerates the iOS launch images (public/assets/startup/) and prints the <link> tags for index.html.
-The plain page colour with the logo dead centre, matching #splash in index.html so launch -> loading is seamless.
+The plain page colour with the logo and tagline dead centre and no dots lit, matching #splash in index.html so launch -> loading is seamless.
 Needs Pillow: python3 scripts/startup-images.py"""
 from pathlib import Path
 from PIL import Image
@@ -13,7 +13,7 @@ DEVICES = [
     (375, 812, 3), (414, 896, 3), (414, 896, 2), (375, 667, 2), (414, 736, 3),
     (820, 1180, 2), (834, 1194, 2), (834, 1112, 2), (768, 1024, 2), (1024, 1366, 2),
 ]
-logo = Image.open(ROOT / 'brand/logo.webp').convert('RGBA')
+logo = Image.open(ROOT / 'brand/splash.webp').convert('RGBA')
 OUT.mkdir(parents=True, exist_ok=True)
 links = []
 for w, h, r in DEVICES:
