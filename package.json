@@ -1,0 +1,7 @@
+{
+  "name": "whoosh",
+  "description": "Fold, Throw, Fly.",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module"
+}
