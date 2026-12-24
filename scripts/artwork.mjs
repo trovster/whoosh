@@ -53,51 +53,63 @@ try {
     console.log(`${file}  ${Math.round(bytes.length / 1024)} KB`)
   }
   const shot = async (options = {}) => (await send('Page.captureScreenshot', { format: 'png', ...options })).data
-  await send('Page.enable')
+  if (process.argv.includes('--newspaper')) {
+    // Use the game's flat canvas without loading its scene.
+    await open(`${URL_}src/game/Papers.ts`, 1050, 1485)
+    const webp = await run(`(async () => {
+      const { sheet } = await import('/src/game/Papers.ts')
+      const canvas = sheet('news')
+      if (canvas.width !== 1050 || canvas.height !== 1485) throw new Error('Expected a 1050 × 1485 portrait newspaper')
+      return canvas.toDataURL('image/webp', 0.94).split(',')[1]
+    })()`)
+    save('brand/newspaper.webp', webp)
+  } else {
+    await send('Page.enable')
 
-  // 1. Icons, square and full-bleed: iOS and Android cut their own corners.
-  const icon = dataUrl('image/svg+xml', read('brand/icon.svg')), logo = dataUrl('image/svg+xml', read('public/assets/ui/logo.svg'))
-  for (const [name, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) {
-    await open(dataUrl('text/html', `<body style="margin:0"><img src="${icon}" style="display:block;width:100vw">`), size, size)
-    save(`public/assets/ui/${name}.png`, await shot())
+    // 1. Icons, square and full-bleed: iOS and Android cut their own corners.
+    const icon = dataUrl('image/svg+xml', read('brand/icon.svg')), logo = dataUrl('image/svg+xml', read('public/assets/ui/logo.svg'))
+    for (const [name, size] of [['favicon-32', 32], ['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) {
+      await open(dataUrl('text/html', `<body style="margin:0"><img src="${icon}" style="display:block;width:100vw">`), size, size)
+      save(`public/assets/ui/${name}.png`, await shot())
+    }
+
+    // 2. The loading screen's logo as pixels, for the launch images: as wide as an iPhone needs it (420 px at 3x).
+    save('brand/splash.webp', (await run(`(async () => {
+      const image = new Image(); image.src = '${dataUrl('image/svg+xml', read('brand/splash.svg'))}'; await image.decode()
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1260, height: 664 })
+      canvas.getContext('2d').drawImage(image, 0, 0, 1260, 664)
+      return canvas.toDataURL('image/webp', 0.92)
+    })()`)).split(',')[1])
+
+    // 3. The social card: a plane crossing the sunbeams. Time only passes when the script says so, so it comes out the same every time.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.requestAnimationFrame = () => 0' })
+    await open(`${URL_}?at=air&plane=dart&paper=red`, 1200, 630)
+    for (let t = 0; !(await run('!!window.game')); t++) {
+      if (t > 300) throw new Error('The game did not load')
+      await sleep(100)
+    }
+    await run(`(async () => {
+      document.querySelectorAll('#app > :not(canvas), #splash').forEach(e => e.style.display = 'none')
+      game.ratio = 2; game.resize() // Twice the pixels, for smooth edges.
+      const V = game.camera.position.constructor, f = game.play.flight
+      Object.assign(f, { x: 10.6, y: 2.6, z: -0.6, heading: 0.1, climb: 0.02, bank: -0.12 })
+      const step = game.input.constructor.prototype
+      Object.defineProperty(step, 'steer', { get: () => -0.35 })
+      for (let i = 0; i < 46; i++) game.frame(game.last + 1000 / 60)
+      const { x, y, z } = game.plane.root.position
+      game.behind = () => ({ eye: new V(x - 0.33, y + 0.2, z + 0.36), at: new V(x + 0.03, y, z), fov: 46, roll: 0.06, dx: 285, dy: 40 })
+      Object.defineProperty(game.plane.sun, 'value', { get: () => 1, set() {} }) // It has just flown into the light.
+      game.draw(0)
+      const image = new Image(); image.src = '${logo}'
+      image.style.cssText = 'position:absolute;left:48px;top:128px;width:560px;filter:drop-shadow(0 3px 18px rgb(20 50 40 / 0.55))'
+      const line = Object.assign(document.createElement('p'), { textContent: 'Fold, throw, fly.' })
+      line.style.cssText = 'position:absolute;left:48px;top:386px;width:560px;text-align:center;font-size:42px;font-weight:600;text-shadow:0 2px 16px rgb(20 50 40 / 0.7)'
+      game.root.append(image, line)
+      await image.decode()
+    })()`)
+    await sleep(300)
+    save('public/assets/img/og-image.jpg', await shot({ format: 'jpeg', quality: 88 }))
   }
-
-  // 2. The loading screen's logo as pixels, for the launch images: as wide as an iPhone needs it (420 px at 3x).
-  save('brand/splash.webp', (await run(`(async () => {
-    const image = new Image(); image.src = '${dataUrl('image/svg+xml', read('brand/splash.svg'))}'; await image.decode()
-    const canvas = Object.assign(document.createElement('canvas'), { width: 1260, height: 664 })
-    canvas.getContext('2d').drawImage(image, 0, 0, 1260, 664)
-    return canvas.toDataURL('image/webp', 0.92)
-  })()`)).split(',')[1])
-
-  // 3. The social card: a plane crossing the sunbeams. Time only passes when the script says so, so it comes out the same every time.
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.requestAnimationFrame = () => 0' })
-  await open(`${URL_}?at=air&plane=dart&paper=red`, 1200, 630)
-  for (let t = 0; !(await run('!!window.game')); t++) {
-    if (t > 300) throw new Error('The game did not load')
-    await sleep(100)
-  }
-  await run(`(async () => {
-    document.querySelectorAll('#app > :not(canvas), #splash').forEach(e => e.style.display = 'none')
-    game.ratio = 2; game.resize() // Twice the pixels, for smooth edges.
-    const V = game.camera.position.constructor, f = game.play.flight
-    Object.assign(f, { x: 10.6, y: 2.6, z: -0.6, heading: 0.1, climb: 0.02, bank: -0.12 })
-    const step = game.input.constructor.prototype
-    Object.defineProperty(step, 'steer', { get: () => -0.35 })
-    for (let i = 0; i < 46; i++) game.frame(game.last + 1000 / 60)
-    const { x, y, z } = game.plane.root.position
-    game.behind = () => ({ eye: new V(x - 0.33, y + 0.2, z + 0.36), at: new V(x + 0.03, y, z), fov: 46, roll: 0.06, dx: 285, dy: 40 })
-    Object.defineProperty(game.plane.sun, 'value', { get: () => 1, set() {} }) // It has just flown into the light.
-    game.draw(0)
-    const image = new Image(); image.src = '${logo}'
-    image.style.cssText = 'position:absolute;left:48px;top:128px;width:560px;filter:drop-shadow(0 3px 18px rgb(20 50 40 / 0.55))'
-    const line = Object.assign(document.createElement('p'), { textContent: 'Fold, throw, fly.' })
-    line.style.cssText = 'position:absolute;left:48px;top:386px;width:560px;text-align:center;font-size:42px;font-weight:600;text-shadow:0 2px 16px rgb(20 50 40 / 0.7)'
-    game.root.append(image, line)
-    await image.decode()
-  })()`)
-  await sleep(300)
-  save('public/assets/img/og-image.jpg', await shot({ format: 'jpeg', quality: 88 }))
   ws.close()
 } finally {
   chrome?.kill('SIGKILL')
