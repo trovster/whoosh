@@ -4,6 +4,10 @@
 
 > **Fold, throw, fly.**
 
+[![Play Whoosh](play-the-game.svg)](https://whoosh.games.trovster.com)
+<br>
+[Find out more](https://games.trovster.com/whoosh/)
+
 A relaxing paper-plane game, built with three.js. Choose your paper, fold a plane and throw it across a sunny sports hall. There's no score, no timer and nothing to unlock.
 
 There are six planes (Dart, Classic, Glider, Swift, Hammer and Arrow) and nine papers: lined, graph, newspaper and six colours. Swipe along each crease to fold the plane yourself, or watch it fold.
